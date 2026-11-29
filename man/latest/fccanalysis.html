@@ -31,8 +31,9 @@
 </section>
 <section class="Sh">
 <h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
-<p class="Pp"><b>fccanalysis</b> is the manager program for the FCC analysis,
-    which can build, run or submit analysis to the batch.</p>
+<p class="Pp"><b>fccanalysis</b> is the manager program for FCC analyses, which
+    can build and run analyses or submit them to distributed computing
+  systems.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
@@ -41,16 +42,15 @@
   <dd>Prints short help message and exits.</dd>
   <dt id="v"><a class="permalink" href="#v"><b>-v</b>, <b>--verbose</b></a></dt>
   <dd>Makes output verbose. RDataFrame verbosity level is set to
-      ROOT.Experimental.ELogLevel.kInfo.</dd>
+      ROOT.ROOT.ELogLevel.kInfo.</dd>
   <dt id="vv"><a class="permalink" href="#vv"><b>-vv</b>,
     <b>--more-verbose</b></a></dt>
   <dd>Makes output more verbose. RDataFrame verbosity level is set to
-      ROOT.Experimental.ELogLevel.kDebug.</dd>
+      ROOT.ROOT.ELogLevel.kDebug.</dd>
   <dt id="vvv"><a class="permalink" href="#vvv"><b>-vvv</b>,
     <b>--most-verbose</b></a></dt>
   <dd>Makes output even more verbose. RDataFrame verbosity level is set to
-      ROOT.Experimental.ELogLevel.kDebug+10 --- outputs also generated
-    code.</dd>
+      ROOT.ROOT.ELogLevel.kDebug+10 --- outputs also generated code.</dd>
 </dl>
 </section>
 <section class="Sh">
@@ -64,6 +64,8 @@
   <dd>Pin analysis to the currently sourced version of the Key4hep stack.</dd>
   <dt id="fccanalysis-run"><a class="permalink" href="#fccanalysis-run"><b>fccanalysis-run</b></a></dt>
   <dd>Runs the analysis script provided.</dd>
+  <dt id="fccanalysis-submit"><a class="permalink" href="#fccanalysis-submit"><b>fccanalysis-submit</b></a></dt>
+  <dd>Submits the analysis through CERN HTCondor or the DIRAC-managed grid.</dd>
   <dt id="fccanalysis-final"><a class="permalink" href="#fccanalysis-final"><b>fccanalysis-final</b></a></dt>
   <dd>Runs the finalization analysis script provided.</dd>
   <dt id="fccanalysis-plots"><a class="permalink" href="#fccanalysis-plots"><b>fccanalysis-plots</b></a></dt>
@@ -101,7 +103,7 @@
 <h1 class="Sh" id="LINKS"><a class="permalink" href="#LINKS">LINKS</a></h1>
 <p class="Pp"><a class="Lk" href="https://hep-fcc.github.io/FCCAnalyses/">FCCAnalyses
     webpage</a></p>
-<p class="Pp"><a class="Lk" href="https://github.com/HEP-FCC/FCCAnalyses/">FCCAnalysises
+<p class="Pp"><a class="Lk" href="https://github.com/HEP-FCC/FCCAnalyses/">FCCAnalyses
     GitHub repository</a></p>
 <p class="Pp"><a class="Lk" href="https://fccsw-forum.web.cern.ch/">FCCSW
     Forum</a></p>
@@ -113,8 +115,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">17 Jan 2024</td>
-    <td class="foot-os">0.12.0</td>
+    <td class="foot-date">14 Sep 2026</td>
+    <td class="foot-os">0.13.1</td>
   </tr>
 </table>
 </body>
