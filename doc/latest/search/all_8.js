@@ -231,11 +231,11 @@ var searchData=
   ['get_5fvertex_5fzerr_228',['get_Vertex_zErr',['../namespaceFCCAnalyses_1_1myUtils.html#aeca685c9abe2c442e6350500cfed8c1c',1,'FCCAnalyses::myUtils']]],
   ['get_5fvertexdata_229',['get_VertexData',['../namespaceFCCAnalyses_1_1VertexingUtils.html#a4dad66416e90d010e78de67ac3283f15',1,'FCCAnalyses::VertexingUtils::get_VertexData(FCCAnalysesVertex TheVertex)'],['../namespaceFCCAnalyses_1_1VertexingUtils.html#a1415bce1dfaa0c53c2cae4950748338e',1,'FCCAnalyses::VertexingUtils::get_VertexData(ROOT::VecOps::RVec&lt; FCCAnalysesVertex &gt; TheVertexColl)'],['../namespaceFCCAnalyses_1_1VertexingUtils.html#a0ee263cbc5260bcc46ddf46d586a947c',1,'FCCAnalyses::VertexingUtils::get_VertexData(ROOT::VecOps::RVec&lt; FCCAnalysesVertex &gt; TheVertexColl, int index)']]],
   ['get_5fvertexntrk_230',['get_VertexNtrk',['../namespaceFCCAnalyses_1_1VertexingUtils.html#a83b59578968f82452e8ab975482786a3',1,'FCCAnalyses::VertexingUtils::get_VertexNtrk(FCCAnalysesVertex TheVertex)'],['../namespaceFCCAnalyses_1_1VertexingUtils.html#a97e17a63b2ed7f49d06336383cc24380',1,'FCCAnalyses::VertexingUtils::get_VertexNtrk(ROOT::VecOps::RVec&lt; FCCAnalysesVertex &gt; vertices)'],['../namespaceFCCAnalyses_1_1VertexingUtils.html#ab0014ffa8093659dac0c71781f6013ef',1,'FCCAnalyses::VertexingUtils::get_VertexNtrk(ROOT::VecOps::RVec&lt; ROOT::VecOps::RVec&lt; FCCAnalysesVertex &gt; &gt; vertices)']]],
-  ['get_5fvertexobject_231',['get_VertexObject',['../namespaceFCCAnalyses_1_1myUtils.html#a30d9ddc3aae337e05297e503e31d1fe8',1,'FCCAnalyses::myUtils']]],
+  ['get_5fvertexobject_231',['get_VertexObject',['../namespaceFCCAnalyses_1_1myUtils.html#a0353835c697caae6b59b4ff4789727df',1,'FCCAnalyses::myUtils']]],
   ['get_5fvertexrecoind_232',['get_VertexRecoInd',['../namespaceFCCAnalyses_1_1VertexingUtils.html#ac881e5be1fa00e9afa9f76a1c625e880',1,'FCCAnalyses::VertexingUtils']]],
   ['get_5fvertexrecoparticlesind_233',['get_VertexRecoParticlesInd',['../namespaceFCCAnalyses_1_1VertexingUtils.html#aa350e993211d1c32caf5c5d81220755e',1,'FCCAnalyses::VertexingUtils']]],
   ['get_5fweight_234',['get_weight',['../namespaceFCCAnalyses_1_1JetFlavourUtils.html#ae9eaf58df00029f5b82c0a7bbea67417',1,'FCCAnalyses::JetFlavourUtils::get_weight()'],['../namespaceFCCAnalyses_1_1WeaverUtils.html#aed5f1c2d28ede2ba632b72d46b93d612',1,'FCCAnalyses::WeaverUtils::get_weight()']]],
-  ['get_5fweight_5fstr_235',['get_weight_str',['../classjetFlavourHelper_1_1JetFlavourHelper.html#a82b12617c6684475f291b76663534e12',1,'jetFlavourHelper::JetFlavourHelper']]],
+  ['get_5fweight_5fstr_235',['get_weight_str',['../classjetFlavourHelper_1_1JetFlavourHelper.html#a19e733b42b02492ade870cc33c20d49b',1,'jetFlavourHelper::JetFlavourHelper']]],
   ['get_5fweights_236',['get_weights',['../namespaceFCCAnalyses_1_1JetFlavourUtils.html#a805f97e89d9423104302c3c762d1e75d',1,'FCCAnalyses::JetFlavourUtils::get_weights()'],['../namespaceFCCAnalyses_1_1WeaverUtils.html#a2ddf13fd51c7a66e5a0ed6c26c0ee327',1,'FCCAnalyses::WeaverUtils::get_weights()']]],
   ['get_5fx_5ffraction_237',['get_x_fraction',['../namespaceAnalysisFCChh.html#a7bad8eaa445b4c2da4ec7206ea5d6325',1,'AnalysisFCChh']]],
   ['get_5fx_5ffraction_5ftruth_238',['get_x_fraction_truth',['../namespaceAnalysisFCChh.html#ab6b46dbc899e2201c6fcbe0a8f78ed25',1,'AnalysisFCChh']]],
@@ -389,8 +389,5 @@ var searchData=
   ['gettruthtauleps_386',['getTruthTauLeps',['../namespaceAnalysisFCChh.html#aefeab1bc7d3413577ee88b96c923a7f3',1,'AnalysisFCChh']]],
   ['gettruthzll_387',['getTruthZll',['../namespaceAnalysisFCChh.html#aed9ad8c92f0418e9aab1a4888cf8f194',1,'AnalysisFCChh']]],
   ['gety_388',['getY',['../namespaceFCCAnalyses_01_1_1PodioSource_01_1_1ReconstructedParticle.html#ad0864fb83745752c274e83a3d8be12d3',1,'FCCAnalyses ::PodioSource ::ReconstructedParticle']]],
-  ['globalmm_389',['globalmm',['../namespaceFCCAnalyses_1_1myUtils.html#acb83e14905e0e5a24e422db97849c32f',1,'FCCAnalyses::myUtils']]],
-  ['gmother_5find_390',['gmother_ind',['../structFCCAnalyses_1_1VertexingUtils_1_1FCCAnalysesVertexMC.html#a58bc47d2f1c4aef3cddf0ddfe91c0bdd',1,'FCCAnalyses::VertexingUtils::FCCAnalysesVertexMC']]],
-  ['gweaver2_391',['gWeaver2',['../namespaceFCCAnalyses.html#a297716b181abd8c1c5f0f1cd079876bf',1,'FCCAnalyses']]],
-  ['gweavers_392',['gWeavers',['../namespaceFCCAnalyses.html#a3fed8fa694d7905bd9ad079e81b58ef4',1,'FCCAnalyses']]]
+  ['gmother_5find_389',['gmother_ind',['../structFCCAnalyses_1_1VertexingUtils_1_1FCCAnalysesVertexMC.html#a58bc47d2f1c4aef3cddf0ddfe91c0bdd',1,'FCCAnalyses::VertexingUtils::FCCAnalysesVertexMC']]]
 ];
