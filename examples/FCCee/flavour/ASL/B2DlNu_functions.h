@@ -2,20 +2,22 @@
 //  B2DlNu_functions.h
 //
 //  Candidate builder for   B0  -> D-  l+ nu (X),  D-  -> K+ pi- pi-
-//                          Bs0 -> Ds- l+ nu (X),  Ds- -> K+ K-  pi-     (+ c.c.)
+//                          Bs0 -> Ds- l+ nu (X),  Ds- -> K+ K-  pi-     (+
+//                          c.c.)
 //  in FCC-ee Delphes (IDEA) EDM4hep samples.  l = mu or e.
 //
 //  * No MC information is used anywhere in the candidate building:
 //      - no MC-seeded vertices,
 //      - no truth hadron PID (ReconstructedParticles.type / "Rec_type" is never
-//        read).  K/pi mass assignments follow from the charges alone, see below.
+//        read).  K/pi mass assignments follow from the charges alone, see
+//        below.
 //      - leptons are taken from the Delphes reconstructed Muon / Electron
 //        collections.
 //  * MC truth is only read by truthMatch(), which labels candidates after the
 //    fact and can simply be dropped.
 //
-//  Vertexing uses F. Bedeschi's VertexFit / VertexMore (shipped with Delphes and
-//  already used by FCCAnalyses' VertexFitterSimple):
+//  Vertexing uses F. Bedeschi's VertexFit / VertexMore (shipped with Delphes
+//  and already used by FCCAnalyses' VertexFitterSimple):
 //      1. PV:   all tracks + beam-spot constraint, iteratively dropping the
 //               worst track (same algorithm as
 //               VertexFitterSimple::get_PrimaryTracks).
@@ -39,13 +41,13 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <iostream>
 #include <map>
 #include <mutex>
 #include <streambuf>
 #include <string>
 #include <thread>
-#include <cmath>
 #include <vector>
 
 #include "ROOT/RVec.hxx"
@@ -58,8 +60,8 @@
 #include "edm4hep/TrackState.h"
 
 #include "FCCAnalyses/VertexingUtils.h"
-#include "TrackCovariance/VertexFit.h"   // from Delphes
-#include "TrackCovariance/VertexMore.h"  // from Delphes
+#include "TrackCovariance/VertexFit.h"  // from Delphes
+#include "TrackCovariance/VertexMore.h" // from Delphes
 
 namespace B2DlNu {
 
@@ -71,8 +73,8 @@ constexpr double kMe = 0.000510999;
 constexpr double kMDp = 1.86966;
 constexpr double kMDs = 1.96835;
 
-// ---------------------------------------------------------------- configuration
-// Change from python with e.g.  ROOT.B2DlNu.cfg().lep_pMin = 3.0
+// ----------------------------------------------------------------
+// configuration Change from python with e.g.  ROOT.B2DlNu.cfg().lep_pMin = 3.0
 struct Config {
   // magnetic field (T).  IDEA = 2 T (also hard-coded in FCCAnalyses).
   double Bz = 2.0;
@@ -80,7 +82,7 @@ struct Config {
   // beam spot, in mm.  Defaults: winter2023 Z-pole samples.
   double bs_x = 0., bs_y = 0., bs_z = 0.;
   double bs_sx = 5.96e-3, bs_sy = 23.8e-6, bs_sz = 0.397;
-  double pv_chi2Max = 25.;  // max chi2 contribution of a track to the PV
+  double pv_chi2Max = 25.; // max chi2 contribution of a track to the PV
   // Only tracks with |d0|/sigma(d0) below this value (d0 w.r.t. the beam line,
   // beam-spot size included in sigma) enter the PV fit.  The FCC-ee beam spot
   // is so small transversely that this removes most b/c decay products before
@@ -91,25 +93,29 @@ struct Config {
   double lep_pMin = 2.0;
 
   // D daughters
-  double had_pMin = 0.5;      // momentum of each hadron track
-  double had_cosMin = 0.5;    // cos(angle) between each hadron and the lepton
+  double had_pMin = 0.5;       // momentum of each hadron track
+  double had_cosMin = 0.5;     // cos(angle) between each hadron and the lepton
   bool had_vetoLeptons = true; // reco e/mu are not used as D daughters
 
   // D candidate
-  double D_pMin = 5.0;        // momentum of the 3-track system
-  double D_mWinPre = 0.060;   // +- window on the pre-fit mass (cheap, before any fit)
-  double D_mWin = 0.030;      // +- window on the mass at the fitted vertex (resolution 1-2 MeV,
-                              //    so this keeps generous sidebands)
-  double D_chi2Max = 15.;     // vertex chi2 (3 dof)
+  double D_pMin = 5.0; // momentum of the 3-track system
+  double D_mWinPre =
+      0.060; // +- window on the pre-fit mass (cheap, before any fit)
+  double D_mWin =
+      0.030; // +- window on the mass at the fitted vertex (resolution 1-2 MeV,
+             //    so this keeps generous sidebands)
+  double D_chi2Max = 15.; // vertex chi2 (3 dof)
 
   // B candidate
-  double B_chi2Max = 10.;     // D + lepton vertex chi2 (1 dof)
-  double B_mMin = 3.0;        // visible mass m(D l)
+  double B_chi2Max = 10.; // D + lepton vertex chi2 (1 dof)
+  double B_mMin = 3.0;    // visible mass m(D l)
   double B_mMax = 5.5;
-  double B_fdSigMin = 3.0;    // PV -> B vertex flight-distance significance
-  double B_cosPointMin = 0.98; // cos(angle) between visible momentum and PV -> B direction
-  double D_fdSigMin = 0.0;    // (B -> D vertex distance along p(D)) / error : D downstream of B
-  bool keepWrongSign = true;  // also keep D+ l+ (flagged; combinatorial control)
+  double B_fdSigMin = 3.0; // PV -> B vertex flight-distance significance
+  double B_cosPointMin =
+      0.98; // cos(angle) between visible momentum and PV -> B direction
+  double D_fdSigMin =
+      0.0; // (B -> D vertex distance along p(D)) / error : D downstream of B
+  bool keepWrongSign = true; // also keep D+ l+ (flagged; combinatorial control)
 };
 inline Config &cfg() {
   static Config c;
@@ -117,12 +123,12 @@ inline Config &cfg() {
 }
 
 // --------------------------------------------------------- fitter log filter
-// Delphes' VertexFit prints "...RegInv: null determinant for N = 2" on std::cout
-// whenever one of its internal matrix inversions is singular.  It happens in a
-// small fraction of the PV fits, the fit still returns a sensible vertex, and
-// there is no switch to turn the message off.  silenceFitter() installs (once)
-// a filter on std::cout that drops exactly those lines and passes everything
-// else through unchanged.  Thread-safe.
+// Delphes' VertexFit prints "...RegInv: null determinant for N = 2" on
+// std::cout whenever one of its internal matrix inversions is singular.  It
+// happens in a small fraction of the PV fits, the fit still returns a sensible
+// vertex, and there is no switch to turn the message off.  silenceFitter()
+// installs (once) a filter on std::cout that drops exactly those lines and
+// passes everything else through unchanged.  Thread-safe.
 class CoutFilter : public std::streambuf {
 public:
   explicit CoutFilter(std::streambuf *dest) : m_dest(dest) {}
@@ -132,7 +138,8 @@ protected:
     if (traits_type::eq_int_type(ch, traits_type::eof()))
       return traits_type::not_eof(ch);
     std::lock_guard<std::mutex> lock(m_mutex);
-    std::string &line = m_lines[std::this_thread::get_id()]; // one pending line per thread
+    std::string &line =
+        m_lines[std::this_thread::get_id()]; // one pending line per thread
     line.push_back(traits_type::to_char_type(ch));
     if (line.back() == '\n') {
       if (!unwanted(line))
@@ -193,29 +200,31 @@ struct Cand {
   //     h2: pion
   int h0_idx = -1, h1_idx = -1, h2_idx = -1, lep_idx = -1;
   // --- D vertex
-  float D_m = 0.;                         // mass under D_hyp, momenta at the D vertex
+  float D_m = 0.; // mass under D_hyp, momenta at the D vertex
   float D_mKpipi = 0., D_mKKpi = 0., D_mKKpi_swap = 0.; // all assignments
-  float D_mKK = 0.;                       // m(h0 h1) as KK  (phi for Ds)
-  float D_mKpi = 0.;                      // m(h0 h2) as K pi (K*0)
-  float D_chi2 = 0.;                      // 3 dof
+  float D_mKK = 0.;  // m(h0 h1) as KK  (phi for Ds)
+  float D_mKpi = 0.; // m(h0 h2) as K pi (K*0)
+  float D_chi2 = 0.; // 3 dof
   float D_x = 0., D_y = 0., D_z = 0.;
   float D_px = 0., D_py = 0., D_pz = 0., D_p = 0.;
-  float D_fd = 0., D_fdErr = 0.;          // B->D vertex distance along p(D), and its error
-  float D_fdPV = 0.;                      // PV->D vertex distance
+  float D_fd = 0.,
+        D_fdErr = 0.; // B->D vertex distance along p(D), and its error
+  float D_fdPV = 0.;  // PV->D vertex distance
   // --- daughters (momenta at the D vertex)
   float h0_p = 0., h1_p = 0., h2_p = 0.;
-  float h0_ipChi2 = 0., h1_ipChi2 = 0., h2_ipChi2 = 0.; // 2D impact-parameter chi2 w.r.t. PV
+  float h0_ipChi2 = 0., h1_ipChi2 = 0.,
+        h2_ipChi2 = 0.; // 2D impact-parameter chi2 w.r.t. PV
   // --- lepton (momentum at the B vertex)
   float lep_px = 0., lep_py = 0., lep_pz = 0., lep_p = 0.;
   float lep_ipChi2 = 0.;
   // --- B vertex
-  float B_chi2 = 0.;                      // 1 dof
+  float B_chi2 = 0.; // 1 dof
   float B_x = 0., B_y = 0., B_z = 0.;
-  float B_m = 0.;                         // visible mass m(D l), D mass fixed to PDG
-  float B_mCorr = 0.;                     // sqrt(m^2 + pT^2) + pT, pT w.r.t. flight direction
+  float B_m = 0.;     // visible mass m(D l), D mass fixed to PDG
+  float B_mCorr = 0.; // sqrt(m^2 + pT^2) + pT, pT w.r.t. flight direction
   float B_px = 0., B_py = 0., B_pz = 0., B_p = 0.; // visible momentum
-  float B_fd = 0., B_fdErr = 0.;          // PV->B flight distance and its error
-  float B_cosPoint = 0.;                  // cos(visible momentum, flight direction)
+  float B_fd = 0., B_fdErr = 0.; // PV->B flight distance and its error
+  float B_cosPoint = 0.;         // cos(visible momentum, flight direction)
 };
 
 struct Truth {
@@ -224,8 +233,9 @@ struct Truth {
   // PDG of the charm hadron all three hadrons come from (0 if they do not
   // share one).  Intermediate strong resonances (phi, K*, rho...) are allowed.
   int D_pdg = 0;
-  int D_idx = -1;      // its index in the Particle collection
-  int D_nDau = 0;      // number of stable daughters of that hadron (3 = no extra pi0 etc.)
+  int D_idx = -1; // its index in the Particle collection
+  int D_nDau =
+      0; // number of stable daughters of that hadron (3 = no extra pi0 etc.)
   int D_hypOK = 0;     // 1 if track identities agree with the mass assignment
   int D_motherPdg = 0; // direct mother of the D (B0, D*+, D1...)
   int B_pdg = 0;       // first b-hadron ancestor of the D (0 if prompt charm)
@@ -235,8 +245,8 @@ struct Truth {
   int lep_directFromB = 0; // ... and is a direct daughter of it
   // 0: D candidate is not a true D+/Ds (or wrong mass assignment)
   // 1: true D,   lepton unrelated to the D's b hadron (or D not from a b)
-  // 2: true D,   lepton from the same b hadron but not a direct daughter (tau, b->c->l, ...)
-  // 3: true D,   lepton is a direct daughter of the same b hadron
+  // 2: true D,   lepton from the same b hadron but not a direct daughter (tau,
+  // b->c->l, ...) 3: true D,   lepton is a direct daughter of the same b hadron
   //              (semileptonic b -> D l nu X; use D_motherPdg / B_pdg to
   //               separate the exclusive mode from D*, D** feed-down, B+ ...)
   int cat = 0;
@@ -252,27 +262,102 @@ ROOT::VecOps::RVec<T> get(const ROOT::VecOps::RVec<S> &v, T S::*member) {
   return out;
 }
 
+// ------------------------------------------------------- per-track PID inputs
+//  dN/dx and time of flight are properties of the *tracks*.  The functions
+//  below return them for every track of the event (same order as the track
+//  collection, EFlowTrack), and legValue() then picks out the track of one leg
+//  (h0, h1, h2 or lep) of every candidate.  Nothing here is used in the
+//  selection.  The functions are templated on the EDM4hep types so that they
+//  do not depend on the EDM4hep version (TrackerHitData / TrackerHit3DData).
+
+// dN/dx [clusters / mm] from a collection with one edm4hep::Quantity per track
+// (winter2023: EFlowTrack_2, stored per metre).  -1 where there is none.
+template <typename Q>
+ROOT::VecOps::RVec<float> trackDNdx(const ROOT::VecOps::RVec<Q> &quantities,
+                                    std::size_t nTracks) {
+  ROOT::VecOps::RVec<float> out(nTracks, -1.f);
+  if (quantities.size() != nTracks)
+    return out; // not one per track: cannot be matched by position
+  for (std::size_t i = 0; i < nTracks; ++i)
+    out[i] = quantities[i].value / 1000.f;
+  return out;
+}
+
+// Time of flight [ps] = time of the last hit of the track (at the calorimeter
+// face) - time of its first hit (the track origin).  -1 where not available.
+// Hit indices as in FCCAnalyses' ReconstructedTrack::tracks_TOF.
+template <typename T, typename H>
+ROOT::VecOps::RVec<float> trackFlightTime(const ROOT::VecOps::RVec<T> &tracks,
+                                          const ROOT::VecOps::RVec<H> &hits) {
+  ROOT::VecOps::RVec<float> out;
+  out.reserve(tracks.size());
+  for (const auto &t : tracks) {
+    const bool ok = t.trackerHits_end > t.trackerHits_begin &&
+                    t.trackerHits_end <= hits.size();
+    out.push_back(
+        ok ? static_cast<float>(
+                 1e12 * (static_cast<double>(hits[t.trackerHits_end - 1].time) -
+                         static_cast<double>(hits[t.trackerHits_begin].time)))
+           : -1.f);
+  }
+  return out;
+}
+
+// Polar angle [rad] of every track, from its track state
+inline ROOT::VecOps::RVec<float>
+trackTheta(const ROOT::VecOps::RVec<edm4hep::TrackState> &states) {
+  ROOT::VecOps::RVec<float> out;
+  out.reserve(states.size());
+  for (const auto &s : states)
+    out.push_back(std::atan2(1.f, s.tanLambda));
+  return out;
+}
+
+// Value of a per-track quantity for one leg of every candidate, e.g.
+//   B2DlNu::legValue(Cands, &B2DlNu::Cand::h0_idx, ReconstructedParticles,
+//   Trk_dNdx)
+// -1 if the leg has no track or the quantity is missing.
+inline ROOT::VecOps::RVec<float>
+legValue(const ROOT::VecOps::RVec<Cand> &cands, int Cand::*leg,
+         const ROOT::VecOps::RVec<edm4hep::ReconstructedParticleData> &rps,
+         const ROOT::VecOps::RVec<float> &perTrack) {
+  ROOT::VecOps::RVec<float> out;
+  out.reserve(cands.size());
+  for (const auto &c : cands) {
+    const int rp = c.*leg;
+    float value = -1.f;
+    if (rp >= 0 && rp < static_cast<int>(rps.size()) &&
+        rps[rp].tracks_begin < perTrack.size())
+      value = perTrack[rps[rp].tracks_begin];
+    out.push_back(value);
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ internals
 namespace detail {
 
 struct Trk {
-  int rp = -1;      // index in ReconstructedParticles
-  int tk = -1;      // index in the track-state collection
+  int rp = -1; // index in ReconstructedParticles
+  int tk = -1; // index in the track-state collection
   int q = 0;
-  int lep = 0;      // 0, 11, 13
-  TVector3 p;       // momentum at the point of closest approach to the z axis
-  TVectorD par;     // Delphes convention, mm
+  int lep = 0;  // 0, 11, 13
+  TVector3 p;   // momentum at the point of closest approach to the z axis
+  TVectorD par; // Delphes convention, mm
   TMatrixDSym cov;
 };
 
-inline double mass(const TVector3 &p1, double m1, const TVector3 &p2, double m2) {
-  const double e = std::sqrt(p1.Mag2() + m1 * m1) + std::sqrt(p2.Mag2() + m2 * m2);
+inline double mass(const TVector3 &p1, double m1, const TVector3 &p2,
+                   double m2) {
+  const double e =
+      std::sqrt(p1.Mag2() + m1 * m1) + std::sqrt(p2.Mag2() + m2 * m2);
   const double m2tot = e * e - (p1 + p2).Mag2();
   return m2tot > 0. ? std::sqrt(m2tot) : 0.;
 }
 inline double mass(const TVector3 &p1, double m1, const TVector3 &p2, double m2,
                    const TVector3 &p3, double m3) {
-  const double e = std::sqrt(p1.Mag2() + m1 * m1) + std::sqrt(p2.Mag2() + m2 * m2) +
+  const double e = std::sqrt(p1.Mag2() + m1 * m1) +
+                   std::sqrt(p2.Mag2() + m2 * m2) +
                    std::sqrt(p3.Mag2() + m3 * m3);
   const double m2tot = e * e - (p1 + p2 + p3).Mag2();
   return m2tot > 0. ? std::sqrt(m2tot) : 0.;
@@ -287,7 +372,8 @@ inline double quad(const TMatrixDSym &c, const TVector3 &v) {
   return s;
 }
 
-// Positive-definiteness test (plain Cholesky; TDecompChol prints an error on failure)
+// Positive-definiteness test (plain Cholesky; TDecompChol prints an error on
+// failure)
 inline bool posDef(const TMatrixDSym &m) {
   const int n = m.GetNrows();
   std::vector<double> l(n * n, 0.);
@@ -349,20 +435,26 @@ makeTracks(const ROOT::VecOps::RVec<edm4hep::ReconstructedParticleData> &rps,
       // returning no candidates.
       static std::atomic<bool> warned{false};
       if (t.cov(0, 0) == 0. && t.cov(3, 3) == 0. && !warned.exchange(true))
-        std::cerr << "\n*** B2DlNu: track covariance matrices are empty. This EDM4hep version "
-                     "cannot read the track covariances of this sample, so no vertex can be "
-                     "fitted and no candidates will be found.\n*** For winter2023 / spring2021 "
-                     "samples use the pre-edm4hep1 branch of FCCAnalyses with the key4hep "
+        std::cerr << "\n*** B2DlNu: track covariance matrices are empty. This "
+                     "EDM4hep version "
+                     "cannot read the track covariances of this sample, so no "
+                     "vertex can be "
+                     "fitted and no candidates will be found.\n*** For "
+                     "winter2023 / spring2021 "
+                     "samples use the pre-edm4hep1 branch of FCCAnalyses with "
+                     "the key4hep "
                      "2024-03-10 release.\n"
                   << std::endl;
       continue;
     }
     // pT [GeV] = 0.2998e-3 * B [T] / |omega| [1/mm]
-    const double pt = 0.299792458e-3 * c.Bz / std::abs(static_cast<double>(ts.omega));
+    const double pt =
+        0.299792458e-3 * c.Bz / std::abs(static_cast<double>(ts.omega));
     t.p.SetXYZ(pt * std::cos(ts.phi), pt * std::sin(ts.phi), pt * ts.tanLambda);
     if (std::find(muons.begin(), muons.end(), t.rp) != muons.end())
       t.lep = 13;
-    else if (std::find(electrons.begin(), electrons.end(), t.rp) != electrons.end())
+    else if (std::find(electrons.begin(), electrons.end(), t.rp) !=
+             electrons.end())
       t.lep = 11;
     out.push_back(std::move(t));
   }
@@ -394,8 +486,10 @@ inline PrimaryVertex fitPV(const std::vector<Trk> &trks) {
       if (pass == 0 && c.pv_d0SigMax > 0.) {
         // d0 w.r.t. the beam line; the beam spot contributes to its spread
         const double phi = trks[i].par[1];
-        const double d = trks[i].par[0] - (-c.bs_x * std::sin(phi) + c.bs_y * std::cos(phi));
-        const double var = trks[i].cov(0, 0) + std::pow(c.bs_sx * std::sin(phi), 2) +
+        const double d =
+            trks[i].par[0] - (-c.bs_x * std::sin(phi) + c.bs_y * std::cos(phi));
+        const double var = trks[i].cov(0, 0) +
+                           std::pow(c.bs_sx * std::sin(phi), 2) +
                            std::pow(c.bs_sy * std::cos(phi), 2);
         if (d * d > c.pv_d0SigMax * c.pv_d0SigMax * var)
           continue;
@@ -453,7 +547,8 @@ inline PrimaryVertex fitPV(const std::vector<Trk> &trks) {
 // O(d^2 * curvature) and more than enough for a discriminating variable.
 inline double ipChi2(const Trk &t, const PrimaryVertex &pv) {
   const double phi = t.par[1];
-  // signed transverse distance of the PV from the track, in the Delphes D convention
+  // signed transverse distance of the PV from the track, in the Delphes D
+  // convention
   const double d = t.par[0] - (-pv.x * std::sin(phi) + pv.y * std::cos(phi));
   const double varPV = std::sin(phi) * std::sin(phi) * pv.cov[0] -
                        2. * std::sin(phi) * std::cos(phi) * pv.cov[1] +
@@ -479,12 +574,11 @@ primaryVertex(const ROOT::VecOps::RVec<edm4hep::ReconstructedParticleData> &rps,
 //     muons / electrons : indices of the reco leptons in ReconstructedParticles
 //                         (the "Muon#0.index" / "Electron#0.index" branches)
 // ============================================================================
-inline ROOT::VecOps::RVec<Cand>
-buildCandidates(const ROOT::VecOps::RVec<edm4hep::ReconstructedParticleData> &rps,
-                const ROOT::VecOps::RVec<edm4hep::TrackState> &tracks,
-                const ROOT::VecOps::RVec<int> &muons,
-                const ROOT::VecOps::RVec<int> &electrons,
-                const PrimaryVertex &pv) {
+inline ROOT::VecOps::RVec<Cand> buildCandidates(
+    const ROOT::VecOps::RVec<edm4hep::ReconstructedParticleData> &rps,
+    const ROOT::VecOps::RVec<edm4hep::TrackState> &tracks,
+    const ROOT::VecOps::RVec<int> &muons,
+    const ROOT::VecOps::RVec<int> &electrons, const PrimaryVertex &pv) {
   using namespace detail;
   const Config &c = cfg();
   ROOT::VecOps::RVec<Cand> out;
@@ -547,12 +641,12 @@ buildCandidates(const ROOT::VecOps::RVec<edm4hep::ReconstructedParticleData> &rp
             continue;
 
           // ---- cheap pre-fit mass windows (perigee momenta)
-          const bool preDp =
-              std::abs(mass(o.p, kMK, s1.p, kMpi, s2.p, kMpi) - kMDp) < c.D_mWinPre;
-          const bool preDs1 =
-              std::abs(mass(o.p, kMK, s1.p, kMK, s2.p, kMpi) - kMDs) < c.D_mWinPre;
-          const bool preDs2 =
-              std::abs(mass(o.p, kMK, s2.p, kMK, s1.p, kMpi) - kMDs) < c.D_mWinPre;
+          const bool preDp = std::abs(mass(o.p, kMK, s1.p, kMpi, s2.p, kMpi) -
+                                      kMDp) < c.D_mWinPre;
+          const bool preDs1 = std::abs(mass(o.p, kMK, s1.p, kMK, s2.p, kMpi) -
+                                       kMDs) < c.D_mWinPre;
+          const bool preDs2 = std::abs(mass(o.p, kMK, s2.p, kMK, s1.p, kMpi) -
+                                       kMDs) < c.D_mWinPre;
           if (!preDp && !preDs1 && !preDs2)
             continue;
 
@@ -608,13 +702,15 @@ buildCandidates(const ROOT::VecOps::RVec<edm4hep::ReconstructedParticleData> &rp
           if (!(fdB > 0.))
             continue;
           const TVector3 dirB = flB.Unit();
-          const double fdBErr = std::sqrt(std::max(0., quad(covXB, dirB) + quad(covPV, dirB)));
+          const double fdBErr =
+              std::sqrt(std::max(0., quad(covXB, dirB) + quad(covPV, dirB)));
           if (!(fdBErr > 0.) || fdB / fdBErr < c.B_fdSigMin)
             continue;
           const TVector3 dirD = pD.Unit();
           const double fdD = (xD - xB).Dot(dirD);
           // (the two vertices are correlated through the D; ignored here)
-          const double fdDErr = std::sqrt(std::max(0., quad(covXD, dirD) + quad(covXB, dirD)));
+          const double fdDErr =
+              std::sqrt(std::max(0., quad(covXD, dirD) + quad(covXB, dirD)));
           if (!(fdDErr > 0.) || fdD / fdDErr < c.D_fdSigMin)
             continue;
 
@@ -624,7 +720,8 @@ buildCandidates(const ROOT::VecOps::RVec<edm4hep::ReconstructedParticleData> &rp
           const double mLep = lep.lep == 13 ? kMmu : kMe;
 
           for (int hyp = 0; hyp < 3; ++hyp) {
-            if ((hyp == 0 && !okDp) || (hyp == 1 && !okDs1) || (hyp == 2 && !okDs2))
+            if ((hyp == 0 && !okDp) || (hyp == 1 && !okDs1) ||
+                (hyp == 2 && !okDs2))
               continue;
             const double mDpdg = hyp == 0 ? kMDp : kMDs;
             const double mB = mass(pD, mDpdg, pL, mLep);
@@ -717,14 +814,16 @@ inline bool hasQuark(int pdg, int flav) {
   if (!isHadron(pdg))
     return false;
   const int a = std::abs(pdg);
-  return (a / 10) % 10 == flav || (a / 100) % 10 == flav || (a / 1000) % 10 == flav;
+  return (a / 10) % 10 == flav || (a / 100) % 10 == flav ||
+         (a / 1000) % 10 == flav;
 }
 inline bool isLongLived(int pdg) {
   const int a = std::abs(pdg);
-  return a == 310 || a == 130 || a == 3122 || a == 3112 || a == 3222 || a == 3312 ||
-         a == 3322 || a == 3334 || a == 211 || a == 321 || a == 13;
+  return a == 310 || a == 130 || a == 3122 || a == 3112 || a == 3222 ||
+         a == 3312 || a == 3322 || a == 3334 || a == 211 || a == 321 || a == 13;
 }
-template <typename MC> int mother(int i, const MC &mc, const ROOT::VecOps::RVec<int> &parents) {
+template <typename MC>
+int mother(int i, const MC &mc, const ROOT::VecOps::RVec<int> &parents) {
   if (i < 0 || i >= static_cast<int>(mc.size()))
     return -1;
   const auto &p = mc[i];
@@ -763,21 +862,25 @@ int bAncestor(int i, const MC &mc, const ROOT::VecOps::RVec<int> &parents) {
   }
   return -1;
 }
-// number of stable descendants, not counting photons from radiation off leptons etc.
+// number of stable descendants, not counting photons from radiation off leptons
+// etc.
 template <typename MC>
-int nStable(int i, const MC &mc, const ROOT::VecOps::RVec<int> &daughters, int depth = 0) {
+int nStable(int i, const MC &mc, const ROOT::VecOps::RVec<int> &daughters,
+            int depth = 0) {
   const auto &p = mc[i];
   if (p.daughters_end <= p.daughters_begin || isLongLived(p.PDG) || depth > 20)
     return 1;
   int n = 0;
-  for (unsigned d = p.daughters_begin; d < p.daughters_end && d < daughters.size(); ++d)
+  for (unsigned d = p.daughters_begin;
+       d < p.daughters_end && d < daughters.size(); ++d)
     n += nStable(daughters[d], mc, daughters, depth + 1);
   return n;
 }
 } // namespace detail
 
 inline ROOT::VecOps::RVec<Truth>
-truthMatch(const ROOT::VecOps::RVec<Cand> &cands, const ROOT::VecOps::RVec<int> &recind,
+truthMatch(const ROOT::VecOps::RVec<Cand> &cands,
+           const ROOT::VecOps::RVec<int> &recind,
            const ROOT::VecOps::RVec<int> &mcind,
            const ROOT::VecOps::RVec<edm4hep::ReconstructedParticleData> &rps,
            const ROOT::VecOps::RVec<edm4hep::MCParticleData> &mc,
@@ -791,17 +894,20 @@ truthMatch(const ROOT::VecOps::RVec<Cand> &cands, const ROOT::VecOps::RVec<int> 
 
   std::vector<int> rp2mc(rps.size(), -1);
   for (std::size_t i = 0; i < recind.size() && i < mcind.size(); ++i)
-    if (recind[i] >= 0 && recind[i] < static_cast<int>(rps.size()) && mcind[i] >= 0 &&
-        mcind[i] < static_cast<int>(mc.size()))
+    if (recind[i] >= 0 && recind[i] < static_cast<int>(rps.size()) &&
+        mcind[i] >= 0 && mcind[i] < static_cast<int>(mc.size()))
       rp2mc[recind[i]] = mcind[i];
 
   for (const auto &k : cands) {
     Truth t;
     const int m0 = rp2mc[k.h0_idx], m1 = rp2mc[k.h1_idx], m2 = rp2mc[k.h2_idx],
               ml = rp2mc[k.lep_idx];
-    if (m0 >= 0) t.h0_pdg = mc[m0].PDG;
-    if (m1 >= 0) t.h1_pdg = mc[m1].PDG;
-    if (m2 >= 0) t.h2_pdg = mc[m2].PDG;
+    if (m0 >= 0)
+      t.h0_pdg = mc[m0].PDG;
+    if (m1 >= 0)
+      t.h1_pdg = mc[m1].PDG;
+    if (m2 >= 0)
+      t.h2_pdg = mc[m2].PDG;
     if (ml >= 0) {
       t.lep_pdg = mc[ml].PDG;
       const int mm = mother(ml, mc, parents);

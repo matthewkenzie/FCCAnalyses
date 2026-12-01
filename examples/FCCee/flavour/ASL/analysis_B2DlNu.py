@@ -26,13 +26,16 @@ import ROOT
 # Mandatory: list of processes
 processList = {
     "p8_ee_Zbb_ecm91": {"fraction": 1, "chunks": 440},
+    "p8_ee_Zcc_ecm91": {"fraction": 1, "chunks": 440},
+    # "p8_ee_Zss_ecm91": {"fraction": 1, "chunks": 440},
+    # "p8_ee_Zuds_ecm91": {"fraction": 1, "chunks": 440},
 }
 
 # Mandatory: production tag, points to the yaml files with the sample statistics
 prodTag = "FCCee/winter2023/IDEA/"
 
 # Optional
-outputDir = "/r02/lhcb/mkenzie/fcc/ASL_tuples"
+outputDir = "/r02/lhcb/mkenzie/fcc/ASL_tuples_wPID"
 nCPUS = 8
 runBatch = True
 
@@ -104,6 +107,15 @@ candBranches = [
     "B_chi2", "B_x", "B_y", "B_z", "B_m", "B_mCorr",
     "B_px", "B_py", "B_pz", "B_p", "B_fd", "B_fdErr", "B_cosPoint",
 ]
+# per-track PID inputs stored for each leg of the candidate, as Cand_<leg>_<name>:
+#   dNdx   drift-chamber cluster density [clusters / mm]
+#   tof    time of flight, track origin -> calorimeter face [ps]
+#   L      track path length over which tof is measured [mm]
+#   theta  polar angle of the track [rad]
+# (-1 where a quantity is not available.)  Not used in the selection.
+pidLegs = ["h0", "h1", "h2", "lep"]
+pidBranches = {"dNdx": "Trk_dNdx", "tof": "Trk_tof", "L": "Trk_L", "theta": "Trk_theta"}
+
 truthBranches = [
     "h0_pdg", "h1_pdg", "h2_pdg", "lep_pdg",
     "D_pdg", "D_idx", "D_nDau", "D_hypOK", "D_motherPdg", "B_pdg", "B_idx",
@@ -142,6 +154,42 @@ class RDFanalysis():
         for name in candBranches:
             df2 = df2.Define(f"Cand_{name}", f"B2DlNu::get(Cands, &B2DlNu::Cand::{name})")
 
+        # dN/dx and time of flight.  The Trk_* columns hold one value per track of
+        # the event (they are only intermediate and are not written out); the
+        # Cand_<leg>_* branches are those values for the tracks of each candidate.
+        columns = {str(c) for c in df2.GetColumnNames()}
+        if "EFlowTrack_2" in columns:
+            # winter2023: one edm4hep::Quantity per track
+            df2 = df2.Define("Trk_dNdx", "B2DlNu::trackDNdx(EFlowTrack_2, EFlowTrack.size())")
+        elif "EFlowTrack_dNdx" in columns:
+            # later productions: RecDqdx collection linked to the tracks
+            df2 = (
+                df2
+                .Define("Trk_index", "ROOT::VecOps::RVec<int> v(EFlowTrack.size()); "
+                                     "for (std::size_t i = 0; i < v.size(); ++i) v[i] = i; return v;")
+                .Define("Trk_dNdxHandler", "FCCAnalyses::TrackUtils::createTrackDqdxHandler("
+                                           "EFlowTrack_dNdx, _EFlowTrack_dNdx_track.index)")
+                .Define("Trk_dNdx", "FCCAnalyses::ReconstructedTrack::tracks_dNdx("
+                                    "Trk_index, EFlowTrack, Trk_dNdxHandler)")
+            )
+        else:
+            raise RuntimeError("no dN/dx collection found (looked for EFlowTrack_2 and "
+                               "EFlowTrack_dNdx); track-related columns in this sample: "
+                               + ", ".join(sorted(c for c in columns
+                                                  if c.startswith(("EFlowTrack", "_EFlowTrack", "TrackerHits"))
+                                                  and "." not in c)))
+        df2 = (
+            df2
+            .Define("Trk_tof", "B2DlNu::trackFlightTime(EFlowTrack, TrackerHits)")
+            .Define("Trk_L", "ROOT::VecOps::RVec<float>(EFlowTrack_L.begin(), EFlowTrack_L.end())")
+            .Define("Trk_theta", "B2DlNu::trackTheta(EFlowTrack_1)")
+        )
+        for leg in pidLegs:
+            for name, column in pidBranches.items():
+                df2 = df2.Define(f"Cand_{leg}_{name}",
+                                 f"B2DlNu::legValue(Cands, &B2DlNu::Cand::{leg}_idx, "
+                                 f"ReconstructedParticles, {column})")
+
         if doTruth:
             df2 = (
                 df2
@@ -162,6 +210,7 @@ class RDFanalysis():
     def output():
         branchList = ["EVT_ID", "PV_x", "PV_y", "PV_z", "PV_ntracks", "PV_chi2", "Cand_n"]
         branchList += [f"Cand_{name}" for name in candBranches]
+        branchList += [f"Cand_{leg}_{name}" for leg in pidLegs for name in pidBranches]
         if doTruth:
             branchList += [f"True_{name}" for name in truthBranches]
         return branchList
